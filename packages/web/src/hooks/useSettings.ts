@@ -5,11 +5,19 @@ const SETTINGS_KEY = 'pitch_tracker_settings';
 export interface AppSettings {
     showVelocity: boolean;
     pitchCallEnabled: boolean;
+    /**
+     * When on, tapping the called target also records it as the actual pitch
+     * location, so a result can be logged immediately — the charter taps the
+     * zone a second time only when the pitch missed its spot. Off restores the
+     * classic flow where both taps are mandatory.
+     */
+    assumeHitTarget: boolean;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
     showVelocity: false,
     pitchCallEnabled: false,
+    assumeHitTarget: true,
 };
 
 function loadSettings(): AppSettings {

@@ -98,8 +98,12 @@ const HeatZoneOverlay: React.FC<HeatZoneOverlayProps> = ({ zones, visible }) => 
         zoneDataMap[zone.zone_id] = zone;
     }
 
+    // This overlay paints on top of the tappable zone cells in StrikeZone's SVG,
+    // so without pointerEvents="none" its rects and percentage labels swallow
+    // taps aimed at the zone underneath — a dead spot in the middle of the
+    // per-pitch tap path, worst exactly where there is the most data to show.
     return (
-        <g className="heat-zone-overlay">
+        <g className="heat-zone-overlay" pointerEvents="none">
             {ZONE_RENDER_INFO.map((zoneInfo) => {
                 const zoneData = zoneDataMap[zoneInfo.id];
                 if (!zoneData || zoneData.total_pitches === 0) {

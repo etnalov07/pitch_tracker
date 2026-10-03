@@ -202,7 +202,7 @@ const LiveGame: React.FC = () => {
     } = state;
 
     // Pull out settings flags for readability
-    const { showVelocity, pitchCallEnabled } = settings;
+    const { showVelocity, pitchCallEnabled, assumeHitTarget } = settings;
 
     useGameWebSocket(gameId ?? null, {
         pitch_logged: () => setStatsRefreshTrigger((prev) => prev + 1),
@@ -477,6 +477,11 @@ const LiveGame: React.FC = () => {
                                             key: 'pitchCallEnabled' as const,
                                             label: 'Pitch call transmission',
                                             sub: 'Send calls to catcher before each pitch',
+                                        },
+                                        {
+                                            key: 'assumeHitTarget' as const,
+                                            label: 'Assume pitch hit the target',
+                                            sub: 'Tap a result right after the target — tap the zone again only on a miss',
                                         },
                                     ].map(({ key, label, sub }) => (
                                         <SettingsRow key={key}>
@@ -810,6 +815,7 @@ const LiveGame: React.FC = () => {
                                     }
                                     heatZones={selectedHeatZones}
                                     showHeatZones={!!selectedHeatZones}
+                                    actualDefaultsToTarget={assumeHitTarget}
                                 />
                             </StrikeZoneContainer>
 

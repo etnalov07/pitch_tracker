@@ -79,6 +79,12 @@ interface StrikeZoneProps {
     showHeatZones?: boolean;
     batterSide?: 'R' | 'L' | 'S' | null;
     pitcherThrows?: 'R' | 'L' | null;
+    /**
+     * Seed the actual pitch location from the called target on the first tap,
+     * so a result can be logged without a second tap. The charter taps again
+     * only when the pitch missed. Ignored unless `onTargetZoneSelect` is set.
+     */
+    actualDefaultsToTarget?: boolean;
 }
 
 const StrikeZone: React.FC<StrikeZoneProps> = ({
@@ -91,6 +97,7 @@ const StrikeZone: React.FC<StrikeZoneProps> = ({
     showHeatZones = false,
     batterSide,
     pitcherThrows,
+    actualDefaultsToTarget = false,
 }) => {
     // Track the selected zone for cell highlight and raw click position for the dot
     const [selectedZone, setSelectedZone] = useState<PitchCallZone | null>(null);
@@ -131,6 +138,20 @@ const StrikeZone: React.FC<StrikeZoneProps> = ({
 
         if (isTargetMode) {
             onTargetZoneSelect!(zone);
+            // Seed the actual location with the called target's center so a
+            // result can be logged right away (a pitch that hit its spot is the
+            // common case). A second tap overwrites this with the real spot.
+            //
+            // Deliberately reuses getZoneCoords — the same mirrored value the
+            // stage-2 fallback below records — so a defaulted location sits in
+            // exactly the same coordinate space as a hand-tapped one and grades
+            // identically. Do NOT substitute raw PITCH_CALL_ZONE_COORDS here:
+            // those are batter-relative and would land on the wrong side of the
+            // plate for a right-handed hitter.
+            if (actualDefaultsToTarget) {
+                const coords = getZoneCoords(zone, effectiveSide);
+                onLocationSelect(coords.x, coords.y);
+            }
         } else {
             setSelectedZone(zone);
             const svg = svgRef.current;
@@ -400,11 +421,13 @@ const StrikeZone: React.FC<StrikeZoneProps> = ({
                 </Legend>
             </ZoneWrapper>
             <Instructions>
-                {onTargetZoneSelect
-                    ? targetZone
-                        ? 'Step 2: Tap a zone to record actual pitch location'
-                        : 'Step 2: Tap a zone to set called target'
-                    : 'Step 2: Tap a zone to record pitch location'}
+                {!onTargetZoneSelect
+                    ? 'Step 2: Tap a zone to record pitch location'
+                    : !targetZone
+                      ? 'Step 2: Tap a zone to set called target'
+                      : actualDefaultsToTarget
+                        ? '✓ Logging as "hit his spot" — tap a result, or tap where it actually went'
+                        : 'Step 2: Tap a zone to record actual pitch location'}
             </Instructions>
         </Container>
     );
