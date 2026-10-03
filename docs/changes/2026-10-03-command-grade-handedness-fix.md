@@ -1,11 +1,11 @@
 # Fix command grade for right-handed batters — screen space vs batter-relative space
 
-| Field    | Value                              |
-| -------- | ---------------------------------- |
-| Date     | 2026-10-03                         |
-| Type     | `fix`                              |
-| Commit   | `8b5ae09`                          |
-| Versions | `packages/api` 1.28.0 → **1.29.0** |
+| Field    | Value                                |
+| -------- | ------------------------------------ |
+| Date     | 2026-10-03                           |
+| Type     | `fix`                                |
+| Commit   | `8b5ae09`, `956e011` (migration 050) |
+| Versions | `packages/api` 1.28.0 → **1.29.0**   |
 
 ## Context
 
