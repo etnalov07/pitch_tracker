@@ -7,11 +7,25 @@ export const Container = styled.div({
     gap: theme.spacing.md,
 });
 
+// Compact-on-phone chrome.
+//
+// Below `md` the zone and the result controls stack vertically (see
+// `pages/LiveGame/styles.ts` StrikeZoneRow, which switches to two columns at the
+// same breakpoint), so vertical space is the scarce resource — the heading and
+// the legend are the first things to go. This mirrors the `compact` mode the
+// Expo app already ships (`packages/mobile/src/components/live/StrikeZone`),
+// which suppresses exactly these. At `md` and up the zone sits beside the
+// results and there is room for both, so desktop is unchanged.
 export const Title = styled.h3({
     fontSize: theme.fontSize.lg,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.gray[900],
     margin: 0,
+    display: 'none',
+
+    [`@media (min-width: ${theme.breakpoints.md})`]: {
+        display: 'block',
+    },
 });
 
 export const ZoneWrapper = styled.div({
@@ -45,13 +59,19 @@ export const ClearTargetButton = styled.button({
     },
 });
 
+// Hidden on phones — see the Title comment above. The result buttons carry the
+// same color coding, so the mapping is still discoverable where it matters.
 export const Legend = styled.div({
-    display: 'flex',
+    display: 'none',
     flexWrap: 'wrap',
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     backgroundColor: theme.colors.gray[50],
     borderRadius: theme.borderRadius.md,
+
+    [`@media (min-width: ${theme.breakpoints.md})`]: {
+        display: 'flex',
+    },
 });
 
 export const LegendItem = styled.div({
