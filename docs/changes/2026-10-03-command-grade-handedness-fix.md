@@ -88,6 +88,8 @@ construction rather than something measured.
 - `src/services/pitcherReport.service.ts` — the same join added to both accuracy queries (per-game
   and across-window).
 - `src/services/__tests__/aggregateAccuracy.test.ts` — new, 11 tests.
+- `src/migrations/050_invalidate_command_grade_handedness_summaries.sql` — new; invalidates the
+  cached summaries that carry the old mirrored grades (follow-up commit, same release — see below).
 - `package.json` — 1.28.0 → 1.29.0.
 
 The bullpen call site in `performanceSummary.service.ts` was deliberately left as-is: it passes no
@@ -120,18 +122,55 @@ split between handednesses was itself the artifact.
 **Regression** — full api suite: 46 suites, 641 tests, all passing. `npx tsc --noEmit` clean.
 Prettier run on changed files.
 
-No migration and no data rewrite: historical rows are graded correctly from this deploy onward.
-Cached/stored performance summaries computed before this change will still hold old numbers until
-they are recomputed — see below.
+**No `pitches` rewrite and no backfill:** not one stored coordinate changes, and every historical row
+grades correctly from this deploy onward. The only migration is the cache invalidation below, which
+deletes derived rows so they are recomputed — it touches no source data.
+
+## Follow-up: migration 050 — invalidating the stale cache
+
+Bundled into this doc rather than given its own, per the change-doc convention. Ships in the same
+release (`packages/api` 1.29.0 — no further bump).
+
+The fix corrects grading at read time, but `performance_summaries` caches the _computed_ numbers:
+`target_accuracy_percentage`, the per-type accuracy inside `pitch_type_breakdown`, and the metrics /
+highlights / concerns / AI narrative derived from them. Rows written before this deploy still carry
+the mirrored grades. `050_invalidate_command_grade_handedness_summaries.sql` deletes them, forcing
+lazy recomputation on next fetch — the same mechanism as `036`, `037` and `039`.
+
+**Scope — deliberately narrower than its predecessors.** Those three ran
+`DELETE FROM public.performance_summaries` with no filter, which was right at the time because only
+`'game'` and `'bullpen'` existed. The table now holds five source types, and only three of them go
+through `aggregateAccuracy`:
+
+| `source_type`    | Calls `aggregateAccuracy`?                                                             | Action        |
+| ---------------- | -------------------------------------------------------------------------------------- | ------------- |
+| `game`           | yes (`performanceSummary.service.ts`)                                                  | deleted       |
+| `bullpen`        | yes (and was wrong unconditionally)                                                    | deleted       |
+| `pitcher_report` | yes (`pitcherReport.service.ts`, added in `045` — postdates the earlier invalidations) | deleted       |
+| `scouting`       | no                                                                                     | **preserved** |
+| `team_offense`   | no                                                                                     | **preserved** |
+
+`scouting` and `team_offense` rows carry Claude-generated narrative that costs real time and tokens
+to rebuild, and nothing in them is derived from command grade, so nuking the whole table would have
+been pure waste.
+
+**Verified** by seeding one row per source type into the local database and applying the migration:
+`DELETE 3`, with the `scouting` and `team_offense` rows and their narratives left intact. Re-running
+is a harmless no-op. The seeded rows were removed afterwards.
+
+**Applying it:** there is no migration runner in `packages/api`; migrations are applied with `psql`,
+e.g.
+
+```bash
+psql -U bvolante -h localhost -d pitch_tracker_test -f packages/api/src/migrations/050_invalidate_command_grade_handedness_summaries.sql
+```
+
+Note `scripts/setup-local-db.sh` hardcodes a `022`–`031` list and will not pick this up — that is
+tracked separately.
 
 ## Out of scope (deferred)
 
-- **Invalidating already-stored summaries.** Previous command-grade fixes shipped invalidation
-  migrations (`036_invalidate_zone_accuracy_summaries.sql`,
-  `037_invalidate_command_grade_summaries.sql`, `039_invalidate_a1_summaries.sql`). Any summary rows
-  cached before this deploy still carry the mirrored grades and need the same treatment — not done
-  here because the right scope (which summary types, which date range) is a judgement call, and it is
-  a one-line migration once decided.
+- ~~Invalidating already-stored summaries~~ — **done**, see the follow-up section below.
 - **`packages/mobile`'s `ActualEqualsTargetButton`**, which sets the actual location from raw
   `PITCH_CALL_ZONE_COORDS` (batter-relative) while the rest of mobile stores screen space — the same
   class of bug, on the write side. Mobile is untouched per the mobile-web-first plan's M1.

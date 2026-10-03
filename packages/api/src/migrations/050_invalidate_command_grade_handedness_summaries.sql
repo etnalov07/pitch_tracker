@@ -1,0 +1,41 @@
+-- Migration: Invalidate cached command-grade summaries after the right-handed
+-- batter mirroring fix.
+--
+-- aggregateAccuracy() compared two different coordinate spaces. Stored
+-- pitches.location_x is SCREEN space -- the charting SVG mirrors its columns
+-- for a right-handed hitter, since the batter silhouette sits on the right and
+-- "inside" is drawn there. PitchCallZone keys are BATTER-RELATIVE: '0-0' is
+-- up-and-IN, 'W-in' is at x = -0.15 and 'W-out' at x = 1.15.
+--
+-- The actual landing zone is now converted with toBatterRelativeX() before it
+-- is scored (see packages/api/src/utils/zoneAccuracy.ts and
+-- docs/changes/2026-10-03-command-grade-handedness-fix.md). A right-handed
+-- hitter's pitch that hit its spot exactly used to resolve to the mirrored
+-- zone and score 0.25 instead of 1.0.
+--
+-- Measured over the 283 gradeable pitches in the dev database:
+--   RHH (184)  48% -> 76%
+--   LHH  (99)  94% -> 94%   (unchanged -- only the broken half moves)
+--   All (283)  64% -> 82%
+--
+-- Bullpen sessions were affected unconditionally: the bullpen screens pass no
+-- batter, so the zone lays out right-handed and stores mirrored x, while
+-- target_x comes straight from PITCH_CALL_ZONE_COORDS unmirrored.
+--
+-- Every cached row of these source types has a stale
+-- target_accuracy_percentage, stale per-type accuracy inside
+-- pitch_type_breakdown, and stale metrics / highlights / concerns / AI
+-- narrative derived from them. Deleting the rows forces lazy recomputation via
+-- PerformanceSummaryService.generateSummary (and the pitcher-report builder) on
+-- the next fetch.
+--
+-- Scope note: 036, 037 and 039 deleted the whole table, but at that time only
+-- 'game' and 'bullpen' existed. performance_summaries now also stores
+-- 'scouting' and 'team_offense' rows, neither of which calls aggregateAccuracy
+-- -- they carry Claude-generated narrative that costs real time and tokens to
+-- rebuild, so they are deliberately left alone. 'pitcher_report' rows (added in
+-- 045) DO carry accuracy across a game window and are invalidated here; that
+-- source type did not exist when the earlier invalidations ran.
+
+DELETE FROM public.performance_summaries
+WHERE source_type IN ('game', 'bullpen', 'pitcher_report');
