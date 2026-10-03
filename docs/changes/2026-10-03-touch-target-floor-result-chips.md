@@ -4,7 +4,7 @@
 | -------- | ----------------------------------------------------------------------------------------------------------- |
 | Date     | 2026-10-03                                                                                                  |
 | Type     | `style`                                                                                                     |
-| Commit   | _pending_                                                                                                   |
+| Commit   | `2751689`                                                                                                   |
 | Versions | `packages/web` 1.41.0 → **1.42.0**                                                                          |
 | Plan     | [mobile-web-first](../plans/2026-10-03-mobile-web-first.md) — Tier 1, step 4 (M3) — **partially delivered** |
 
