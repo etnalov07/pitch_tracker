@@ -64,36 +64,48 @@ END
 GRANT CONNECT ON DATABASE ${DB} TO ${APP_USER};"
 
 # ── 4. Load the base schema ───────────────────────────────────────────────────
-# Errors are allowed: Postgres 16 has gen_random_uuid() built-in so the
-# public.gen_random_uuid() definition in the dump will fail harmlessly.
-# All table/index/trigger CREATE statements are also safe to fail on re-runs.
+# Schema-only snapshot (pg_dump --schema-only --no-owner --no-privileges); it
+# carries no data, so loading it over an existing database is harmless.
+#
+# Errors are allowed: on a re-run every CREATE TABLE / INDEX / TRIGGER already
+# exists and fails, which is fine. psql still exits non-zero when anything
+# failed, so the `|| true` is load-bearing — without it `set -e` aborts the
+# whole script here and steps 5-7 never run.
+SCHEMA_FILE=packages/api/src/schema/db-schema.sql
 echo "📐  Loading base schema..."
+if [ ! -f "$SCHEMA_FILE" ]; then
+  echo "❌  Missing $SCHEMA_FILE" >&2
+  echo "    Regenerate it with:" >&2
+  echo "    pg_dump -U $OWNER -h localhost -d $DB --schema-only --no-owner --no-privileges -f $SCHEMA_FILE" >&2
+  exit 1
+fi
 owner -d "$DB" \
   --set ON_ERROR_STOP=0 \
-  -f packages/api/src/schema/db-schema.sql > /dev/null 2>&1
+  -f "$SCHEMA_FILE" > /dev/null 2>&1 || true
 echo "    Base schema loaded"
 
-# ── 5. Apply migrations not yet in the snapshot ───────────────────────────────
-# Each migration uses IF NOT EXISTS / IF EXISTS guards — safe to re-run.
-echo "🔄  Applying pending migrations (022-031)..."
-for migration in \
-  packages/api/src/migrations/022_pitches_nullable_pitcher.sql \
-  packages/api/src/migrations/023_baserunner_event_types.sql \
-  packages/api/src/migrations/024_performance_summaries_per_pitcher.sql \
-  packages/api/src/migrations/025_scouting_mode.sql \
-  packages/api/src/migrations/026_scouting_summary.sql \
-  packages/api/src/migrations/027_opponent_teams.sql \
-  packages/api/src/migrations/028_opponent_lineup_starter_slot.sql \
-  packages/api/src/migrations/029_baserunner_thrown_out_on_hit.sql \
-  packages/api/src/migrations/030_pitch_prev_state_snapshot.sql \
-  packages/api/src/migrations/031_backfill_opponent_teams.sql
-do
+# ── 5. Apply every migration in order ─────────────────────────────────────────
+# Globbed rather than listed: a hardcoded list silently goes stale every time a
+# migration is added, which is how this database ended up 18 migrations behind
+# (users was missing password_changed_at, so every authenticated request 403'd
+# with a misleading "Invalid or expired token").
+#
+# Migrations are numbered, so the glob sorts them correctly. Each one is written
+# with IF NOT EXISTS / IF EXISTS guards and any backfills are idempotent
+# (ON CONFLICT DO NOTHING), so re-running the full set over a current schema is
+# a no-op. Failures are tolerated and must not abort the script — same reason as
+# step 4.
+echo "🔄  Applying migrations..."
+migration_count=0
+for migration in packages/api/src/migrations/*.sql; do
+  [ -e "$migration" ] || continue
   echo "    → $(basename "$migration")"
   owner -d "$DB" \
     --set ON_ERROR_STOP=0 \
-    -f "$migration" > /dev/null 2>&1
+    -f "$migration" > /dev/null 2>&1 || true
+  migration_count=$((migration_count + 1))
 done
-echo "    Migrations done"
+echo "    Migrations done ($migration_count applied)"
 
 # ── 6. Grant permissions to app user ─────────────────────────────────────────
 echo "🔑  Granting schema permissions to '$APP_USER'..."
