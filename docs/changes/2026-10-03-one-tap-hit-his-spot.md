@@ -4,7 +4,7 @@
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Date     | 2026-10-03                                                                                                                                                                             |
 | Type     | `feat`                                                                                                                                                                                 |
-| Commit   | _pending_                                                                                                                                                                              |
+| Commit   | `1c9b0d9`                                                                                                                                                                              |
 | Versions | `packages/web` 1.39.0 → **1.40.0**                                                                                                                                                     |
 | Plans    | [mobile-web-first](../plans/2026-10-03-mobile-web-first.md) — Tier 1, step 2; implements [live-game-rhythm-flow](../plans/2026-08-02-live-game-rhythm-flow.md) **D1** + **D4** for web |
 
