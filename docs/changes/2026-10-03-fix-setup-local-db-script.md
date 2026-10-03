@@ -4,7 +4,7 @@
 | -------- | ---------------------------------------------------- |
 | Date     | 2026-10-03                                           |
 | Type     | `chore`                                              |
-| Commit   | _pending_                                            |
+| Commit   | `ca5d07f`                                            |
 | Versions | none — dev tooling only, no package runtime affected |
 
 ## Context
