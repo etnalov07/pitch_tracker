@@ -1,6 +1,32 @@
 import styled from '@emotion/styled';
 import { theme } from '../../styles/theme';
 
+/**
+ * Minimum comfortable touch target. 44px is Apple's HIG floor (Material asks
+ * 48dp); before this the result chips were 20px tall and `Ball` was 25x20,
+ * which is a thumb-sized problem on a phone at a ballpark.
+ *
+ * Applied at every width on purpose: the 768px+ layout is also what a tablet
+ * gets, and a floor that stops at the phone breakpoint leaves exactly the
+ * devices most likely to be used for charting with 20px targets.
+ *
+ * Currently spread into the result chips only. The rest of the in-game controls
+ * (pitch-type buttons, Stats/Change, Undo, the toolbar chips) still need it, but
+ * raising them costs more vertical space than the screen has left — see the
+ * change doc for the measured budget. Spread this rather than restating the
+ * numbers per component, so the floor cannot drift back down one button at a
+ * time as the remaining controls are converted.
+ */
+const touchTarget = {
+    minHeight: '44px',
+    // Both dimensions, not just height: `Ball` was 25px wide, so a height-only
+    // floor would still leave a 25x44 sliver to hit.
+    minWidth: '44px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+} as const;
+
 // Styled Components
 export const Container = styled.div({
     display: 'flex',
@@ -256,6 +282,7 @@ export const ResultButtons = styled.div({
 });
 
 export const ResultButton = styled.button<{ active: boolean; color: string }>((props) => ({
+    ...touchTarget,
     padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
     backgroundColor: props.active ? props.color : theme.colors.gray[100],
     color: props.active ? 'white' : theme.colors.gray[700],
@@ -368,6 +395,10 @@ export const PlayerDisplay = styled.div({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Grid items default to min-content width; without this a long player name
+    // would widen the card instead of truncating and push the pair onto two
+    // lines, undoing the space PlayersRow just bought.
+    minWidth: 0,
     padding: theme.spacing.sm,
     backgroundColor: theme.surfaces.card,
     borderRadius: theme.borderRadius.lg,
@@ -456,6 +487,10 @@ export const ChangeButton = styled.button({
     },
 });
 
+// Stacked on phones, side by side from `sm`. Putting the two cards side by side
+// on a phone would free 32px, but at 390px the pitcher's name truncates to
+// "G.." once the Stats/Change buttons take their share — so that 32px is not
+// available until the pitcher/batter/count status-line redesign lands.
 export const PlayersRow = styled.div({
     display: 'grid',
     gridTemplateColumns: '1fr',
