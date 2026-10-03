@@ -4,7 +4,7 @@
 | -------- | ---------------------------------- |
 | Date     | 2026-10-03                         |
 | Type     | `fix`                              |
-| Commit   | _pending_                          |
+| Commit   | `8b5ae09`                          |
 | Versions | `packages/api` 1.28.0 → **1.29.0** |
 
 ## Context
