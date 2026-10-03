@@ -44,6 +44,7 @@ import {
     PitchForm,
     FormGroup,
     Label,
+    ResultLabel,
     Input,
     ResultButtons,
     ResultButton,
@@ -65,6 +66,8 @@ import {
     SetupText,
     SetupButton,
     TopBar,
+    BackLabel,
+    OutsAndBasesRow,
     BackButton,
     GameStatus,
     StartGameButton,
@@ -403,7 +406,9 @@ const LiveGame: React.FC = () => {
 
             <MainPanel>
                 <TopBar>
-                    <BackButton onClick={() => navigate('/')}>← Back to Dashboard</BackButton>
+                    <BackButton onClick={() => navigate('/')} title="Back to Dashboard">
+                        ←<BackLabel> Back to Dashboard</BackLabel>
+                    </BackButton>
                     <TopBarRight>
                         <GameStatus status={game.status}>
                             {game.status === 'scheduled'
@@ -542,7 +547,7 @@ const LiveGame: React.FC = () => {
                         )}
                         <Inning>Inning {game.current_inning || 1}</Inning>
                         <InningHalf>{game.inning_half === 'top' ? '▲ Top' : '▼ Bottom'}</InningHalf>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '8px' }}>
+                        <OutsAndBasesRow>
                             <OutsContainer>
                                 <OutsLabel>Outs</OutsLabel>
                                 {currentOuts > 3 ? (
@@ -555,7 +560,7 @@ const LiveGame: React.FC = () => {
                                 )}
                             </OutsContainer>
                             <BaseRunnerDisplay runners={baseRunners} size={50} />
-                        </div>
+                        </OutsAndBasesRow>
                         {!isScoutingMode &&
                             (baseRunners.first || baseRunners.second || baseRunners.third) &&
                             game.status === 'in_progress' && (
@@ -835,7 +840,7 @@ const LiveGame: React.FC = () => {
                                 )}
 
                                 <FormGroup>
-                                    <Label>{showVelocity ? 'Step 4' : 'Step 3'}: Result</Label>
+                                    <ResultLabel>{showVelocity ? 'Step 4' : 'Step 3'}: Result</ResultLabel>
                                     <ResultButtons>
                                         <ResultButton
                                             active={pitchResult === 'ball'}

@@ -207,6 +207,18 @@ export const Label = styled.label({
     color: theme.colors.gray[700],
 });
 
+// "Step 3: Result" — the same step scaffolding dropped from the pitch-type
+// block on phones. The color-coded result buttons sitting under the zone need
+// no heading; the velocity Label above keeps its own, since that one labels an
+// actual input.
+export const ResultLabel = styled(Label)({
+    display: 'none',
+
+    [`@media (min-width: ${theme.breakpoints.md})`]: {
+        display: 'block',
+    },
+});
+
 export const Select = styled.select({
     padding: theme.spacing.sm,
     border: `1px solid ${theme.colors.gray[300]}`,
@@ -487,23 +499,61 @@ export const SetupButton = styled.button({
     },
 });
 
+// Outs + base-runner diamond, the tall part of the scoreboard column. On a
+// phone the diamond is scaled down and the gaps tightened; BaseRunnerDisplay
+// sizes itself from a px prop, so the override has to reach its container.
+export const OutsAndBasesRow = styled.div({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+
+    '& > div:last-of-type': {
+        width: '34px',
+        height: '34px',
+    },
+
+    [`@media (min-width: ${theme.breakpoints.md})`]: {
+        gap: theme.spacing.xl,
+        marginTop: theme.spacing.md,
+        '& > div:last-of-type': {
+            width: '50px',
+            height: '50px',
+        },
+    },
+});
+
+// One row at every width. On a phone the back button collapses to its arrow
+// (see BackLabel) and the action chips scroll horizontally instead of wrapping
+// to a second line, which keeps the whole bar to a single row — 31px of the
+// vertical budget that the pitch loop needs below.
 export const TopBar = styled.div({
     display: 'flex',
-    flexDirection: 'column',
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: theme.spacing.sm,
     marginBottom: theme.spacing.md,
 
     [`@media (min-width: ${theme.breakpoints.sm})`]: {
-        flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
         marginBottom: theme.spacing.lg,
+    },
+});
+
+// The "Back to Dashboard" wording, dropped on phones so the button is just the
+// arrow. The arrow stays outside this span so the control never disappears.
+export const BackLabel = styled.span({
+    display: 'none',
+
+    [`@media (min-width: ${theme.breakpoints.md})`]: {
+        display: 'inline',
     },
 });
 
 export const BackButton = styled.button({
     display: 'flex',
     alignItems: 'center',
+    flexShrink: 0,
     gap: theme.spacing.sm,
     padding: `${theme.spacing.sm} ${theme.spacing.md}`,
     backgroundColor: 'transparent',
@@ -558,10 +608,19 @@ export const TopBarRight = styled.div({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    flexWrap: 'wrap',
+    // Phones scroll the chips sideways rather than wrapping them onto a second
+    // row; nothing is removed, it just stops costing vertical space. Wrapping
+    // returns at `sm`, where there is room for it.
+    flexWrap: 'nowrap',
+    overflowX: 'auto',
+    scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': { display: 'none' },
+    '& > *': { flexShrink: 0 },
 
     [`@media (min-width: ${theme.breakpoints.sm})`]: {
         gap: theme.spacing.md,
+        flexWrap: 'wrap',
+        overflowX: 'visible',
     },
 });
 
@@ -996,13 +1055,20 @@ export const PitchTypeSelector = styled.div({
     },
 });
 
+// "Step 1: Select Pitch Type" — step scaffolding that a row of pitch-type
+// buttons does not need on a phone, where the vertical space is worth more.
 export const PitchTypeSelectorTitle = styled.div({
+    display: 'none',
     fontSize: theme.fontSize.xs,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.gray[700],
     marginBottom: theme.spacing.sm,
     textTransform: 'uppercase',
     letterSpacing: '0.05em',
+
+    [`@media (min-width: ${theme.breakpoints.md})`]: {
+        display: 'block',
+    },
 });
 
 export const PitchTypeGrid = styled.div({
