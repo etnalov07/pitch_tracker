@@ -1,4 +1,4 @@
-import { getNearestPitchCallZone, scoreAccuracy } from '../utils/zoneAccuracy';
+import { effectiveBatterSide, getNearestPitchCallZone, scoreAccuracy, toBatterRelativeX } from '../utils/zoneAccuracy';
 import type { PitchCallZone } from '../types';
 import { getZoneForPitch } from '../utils/heatZones';
 import { query, transaction } from '../config/database';
@@ -319,11 +319,15 @@ export class PerformanceSummaryService {
         // location, score each one via scoreAccuracy, and aggregate both
         // globally and per pitch type.
         const accuracyRowsResult = await query(
-            `SELECT pitch_type, target_zone, target_location_x, target_location_y, location_x, location_y
-             FROM pitches
-             WHERE pitcher_id = $1 AND game_id = $2
-               AND target_location_x IS NOT NULL AND target_location_y IS NOT NULL
-               AND location_x IS NOT NULL AND location_y IS NOT NULL`,
+            `SELECT p.pitch_type, p.target_zone, p.target_location_x, p.target_location_y, p.location_x, p.location_y,
+                    COALESCE(ol.bats, bp.bats) AS bats, pp.throws AS pitcher_throws
+             FROM pitches p
+             LEFT JOIN opponent_lineup ol ON ol.id = p.opponent_batter_id
+             LEFT JOIN players bp ON bp.id = p.batter_id
+             LEFT JOIN players pp ON pp.id = p.pitcher_id
+             WHERE p.pitcher_id = $1 AND p.game_id = $2
+               AND p.target_location_x IS NOT NULL AND p.target_location_y IS NOT NULL
+               AND p.location_x IS NOT NULL AND p.location_y IS NOT NULL`,
             [pitcherId, gameId]
         );
         const accuracyAgg = aggregateAccuracy(accuracyRowsResult.rows);
@@ -2034,6 +2038,16 @@ export function aggregateAccuracy(
         target_location_y: number | string | null;
         location_x: number | string | null;
         location_y: number | string | null;
+        /**
+         * Batter handedness, used to convert the stored screen-space
+         * `location_x` into the batter-relative space `target_zone` speaks —
+         * see the notes in utils/zoneAccuracy. Omit it and the pitch is graded
+         * as right-handed, which is what the charting UI defaults to and what
+         * the bullpen screens (no batter at all) store.
+         */
+        bats?: string | null;
+        /** Only consulted for switch hitters. */
+        pitcher_throws?: string | null;
     }>
 ): { overall: number | null; byPitchType: Map<string, number> } {
     let sum = 0;
@@ -2052,7 +2066,11 @@ export function aggregateAccuracy(
         const lx = parseFloat(String(row.location_x));
         const ly = parseFloat(String(row.location_y));
         if (isNaN(lx) || isNaN(ly)) continue;
-        const actualZone = getNearestPitchCallZone(lx, ly);
+        // location_x is screen space; target_zone is batter-relative. Convert
+        // before comparing, or every right-handed hitter's pitches grade as
+        // mirrored misses.
+        const side = effectiveBatterSide(row.bats, row.pitcher_throws);
+        const actualZone = getNearestPitchCallZone(toBatterRelativeX(lx, side), ly);
         const score = scoreAccuracy(targetZone, actualZone);
 
         sum += score;

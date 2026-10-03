@@ -37,6 +37,52 @@ const ZONE_COORDS: Record<PitchCallZone, { x: number; y: number }> = {
 
 const ALL_ZONES = Object.keys(ZONE_COORDS) as PitchCallZone[];
 
+// ---------------------------------------------------------------------------
+// Screen space vs batter-relative space
+// ---------------------------------------------------------------------------
+//
+// `pitches.location_x` is stored in SCREEN space: the charting UI derives it
+// straight from where the finger landed on the SVG, and that SVG mirrors its
+// columns for a right-handed hitter (the batter silhouette sits on the right,
+// so "inside" is drawn on the right).
+//
+// `PitchCallZone` keys are BATTER-RELATIVE: '0-0' is up-and-IN, 'W-in' sits at
+// x = -0.15 and 'W-out' at x = 1.15, i.e. inside is LOW x regardless of
+// handedness.
+//
+// The two therefore disagree for right-handed hitters, and grading a stored
+// location against a stored `target_zone` without converting scores a pitch
+// that hit its spot as a miss. Converting on read (rather than rewriting the
+// column) keeps every historical row valid and needs no migration.
+//
+// Note this is the opposite convention from `resolveBatterRelativeZone` in
+// performanceSummary.service.ts, which mirrors LHH to normalise the attack
+// heatmap "as if every hitter were RHH". That one speaks HEAT_ZONES ids, which
+// are spatial (TL / MR); this one speaks PitchCallZone keys, which are not.
+
+/**
+ * The side the charting UI laid the zone out for. Mirrors the client's own
+ * rule (`StrikeZone.tsx`): anything that is not explicitly 'L' or a switch
+ * hitter is treated as right-handed, which is also what the bullpen screens do
+ * — they pass no batter at all, so their pitches are stored as if RHH.
+ *
+ * Switch hitters follow the client: they bat opposite the pitcher's hand, and
+ * when the pitcher's hand is unknown the client's expression falls through to
+ * 'L'.
+ */
+export function effectiveBatterSide(bats?: string | null, pitcherThrows?: string | null): 'R' | 'L' {
+    if (bats === 'S') return pitcherThrows === 'L' ? 'R' : 'L';
+    return bats === 'L' ? 'L' : 'R';
+}
+
+/**
+ * Convert a stored screen-space x into the batter-relative x that
+ * `PitchCallZone` coordinates use. Self-inverse, so it also converts back.
+ */
+export function toBatterRelativeX(screenX: number, side: 'R' | 'L'): number {
+    return side === 'R' ? 1 - screenX : screenX;
+}
+
 /** Nearest PitchCallZone to a normalized (x, y) coordinate. */
 export function getNearestPitchCallZone(x: number, y: number): PitchCallZone {
     let best: PitchCallZone = '1-1';

@@ -244,11 +244,15 @@ class PitcherReportService {
 
         // Zone-based accuracy per game
         const accuracyResult = await query(
-            `SELECT game_id, pitch_type, target_zone, target_location_x, target_location_y, location_x, location_y
-             FROM pitches
-             WHERE pitcher_id = $1 AND game_id = ANY($2::uuid[])
-               AND target_location_x IS NOT NULL AND target_location_y IS NOT NULL
-               AND location_x IS NOT NULL AND location_y IS NOT NULL`,
+            `SELECT p.game_id, p.pitch_type, p.target_zone, p.target_location_x, p.target_location_y, p.location_x, p.location_y,
+                     COALESCE(ol.bats, bp.bats) AS bats, pp.throws AS pitcher_throws
+              FROM pitches p
+              LEFT JOIN opponent_lineup ol ON ol.id = p.opponent_batter_id
+              LEFT JOIN players bp ON bp.id = p.batter_id
+              LEFT JOIN players pp ON pp.id = p.pitcher_id
+              WHERE p.pitcher_id = $1 AND p.game_id = ANY($2::uuid[])
+                AND p.target_location_x IS NOT NULL AND p.target_location_y IS NOT NULL
+                AND p.location_x IS NOT NULL AND p.location_y IS NOT NULL`,
             [pitcherId, gameIds]
         );
         const accuracyByGame = new Map<string, any[]>();
@@ -357,11 +361,15 @@ class PitcherReportService {
 
         // Zone-based accuracy across the window
         const accuracyResult = await query(
-            `SELECT pitch_type, target_zone, target_location_x, target_location_y, location_x, location_y
-             FROM pitches
-             WHERE pitcher_id = $1 AND game_id = ANY($2::uuid[])
-               AND target_location_x IS NOT NULL AND target_location_y IS NOT NULL
-               AND location_x IS NOT NULL AND location_y IS NOT NULL`,
+            `SELECT p.pitch_type, p.target_zone, p.target_location_x, p.target_location_y, p.location_x, p.location_y,
+                     COALESCE(ol.bats, bp.bats) AS bats, pp.throws AS pitcher_throws
+              FROM pitches p
+              LEFT JOIN opponent_lineup ol ON ol.id = p.opponent_batter_id
+              LEFT JOIN players bp ON bp.id = p.batter_id
+              LEFT JOIN players pp ON pp.id = p.pitcher_id
+              WHERE p.pitcher_id = $1 AND p.game_id = ANY($2::uuid[])
+                AND p.target_location_x IS NOT NULL AND p.target_location_y IS NOT NULL
+                AND p.location_x IS NOT NULL AND p.location_y IS NOT NULL`,
             [pitcherId, gameIds]
         );
         const accuracyAgg = aggregateAccuracy(accuracyResult.rows);
