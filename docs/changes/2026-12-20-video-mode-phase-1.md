@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-20
 - **Type:** feat
-- **Commit:** _pending_
+- **Commit:** `02cd068`
 - **Versions:** api 1.29.0 → 1.30.0 · web 1.42.0 → 1.43.0 · mobile 2.58.0 → 2.59.0 (app.json 1.106.0 → 1.107.0) · shared not bumped (pinned at 1.0.0)
 - **Upstream plan:** "PitchChart Video Mode — implementation plan" (Claude Doc), Phase 1
 
