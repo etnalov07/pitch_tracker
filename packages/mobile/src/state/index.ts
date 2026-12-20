@@ -163,3 +163,7 @@ export {
     addBullpenPitch,
     clearCurrentPlan,
 } from './bullpen/bullpenSlice';
+
+export { loadUploadQueue, enqueueClipUploads, processUploadQueue, clearVideoError } from './video/videoSlice';
+export type { UploadItem, VideoState } from './video/videoSlice';
+export { videoApi } from './video/api/videoApi';

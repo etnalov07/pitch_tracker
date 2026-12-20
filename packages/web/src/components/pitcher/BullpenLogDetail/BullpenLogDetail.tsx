@@ -1,5 +1,6 @@
 import { BullpenSessionSummary } from '@pitch-tracker/shared';
 import React from 'react';
+import BullpenClipList from '../BullpenClipList';
 import {
     Overlay,
     Modal,
@@ -132,6 +133,8 @@ const BullpenLogDetail: React.FC<BullpenLogDetailProps> = ({ session, onClose })
                         <NoDataText>No pitch data available</NoDataText>
                     )}
                 </BreakdownSection>
+
+                <BullpenClipList bullpenSessionId={session.session_id} />
 
                 {session.notes && (
                     <NotesSection>

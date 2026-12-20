@@ -10,6 +10,8 @@ import {
 } from '@pitch-tracker/shared';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import ClipPlayerModal from '../../components/common/ClipPlayerModal';
+import { videoService } from '../../services/videoService';
 import { gamesApi } from '../../state/games/api/gamesApi';
 import MiniStrikeZone from './MiniStrikeZone';
 import {
@@ -19,6 +21,7 @@ import {
     BatterMeta,
     BatterName,
     Body,
+    ClipButton,
     Counter,
     Empty,
     InfoCard,
@@ -72,6 +75,17 @@ const Replay: React.FC = () => {
 
     const [selectedAtBatIdx, setSelectedAtBatIdx] = useState(0);
     const [pitchIdx, setPitchIdx] = useState(0);
+    // Video Mode: pitch_id → clip_id, and the clip being played.
+    const [clipsByPitchId, setClipsByPitchId] = useState<Map<string, string>>(new Map());
+    const [playingClipId, setPlayingClipId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!gameId) return;
+        videoService
+            .clipsByPitchId(gameId)
+            .then(setClipsByPitchId)
+            .catch(() => undefined);
+    }, [gameId]);
 
     useEffect(() => {
         if (!gameId) return;
@@ -260,12 +274,21 @@ const Replay: React.FC = () => {
                                         Count before pitch: {currentPitch.balls_before}-{currentPitch.strikes_before} · Outs:{' '}
                                         {currentEntry?.atBat.outs_before ?? 0}
                                     </PitchMeta>
+                                    {clipsByPitchId.has(currentPitch.id) && (
+                                        <ClipButton
+                                            type="button"
+                                            onClick={() => setPlayingClipId(clipsByPitchId.get(currentPitch.id) ?? null)}
+                                        >
+                                            ▶ Play clip
+                                        </ClipButton>
+                                    )}
                                 </InfoCard>
                             )}
                         </InfoCol>
                     </Body>
                 </>
             )}
+            <ClipPlayerModal clipId={playingClipId} onClose={() => setPlayingClipId(null)} />
         </Page>
     );
 };

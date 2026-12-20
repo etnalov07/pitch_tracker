@@ -1228,6 +1228,8 @@ export interface PerformanceSummary {
 // ============================================================================
 
 export interface BatterAtBatPitch {
+    // Present on breakdowns built since Video Mode, so clients can join clips.
+    pitch_id?: string;
     pitch_number: number;
     pitch_type: PitchType;
     pitch_result: PitchResult;
@@ -2174,3 +2176,161 @@ export type TeamAccessLevel = 'owner' | 'member' | 'org_view' | 'none';
 export interface TeamAccessEnvelope {
     access_level: TeamAccessLevel;
 }
+
+// ============================================================================
+// Video Mode Types (Phase 1 — record + sync, no ML)
+// ============================================================================
+// One phone on the backstop records a session; per-pitch clips are cut on the
+// device, uploaded to object storage (Cloudflare R2) over Wi-Fi, and attached
+// to the existing pitch records: bullpen_pitches in 'bullpen' mode, game
+// pitches in 'merged' mode (matched by the charting time window).
+
+export type VideoSessionMode = 'bullpen' | 'merged';
+export type VideoSessionStatus = 'recording' | 'stopped' | 'complete' | 'cancelled';
+
+// pending   — row created from a cut, file not uploaded yet
+// uploaded  — file is in storage and attached to a pitch record (Phase 1 end state)
+// processing / done / failed — reserved for the Phase 2+ CV worker
+// purged    — raw file deleted by the retention sweep or a delete request; row kept
+export type PitchClipStatus = 'pending' | 'uploaded' | 'processing' | 'done' | 'failed' | 'purged';
+
+// charted  — window bracketed by the charting flow (call sent → result logged)
+// detected — motion spike in the mound-to-plate corridor (bullpen fallback)
+// marked   — the operator tapped "Mark pitch" on the recording phone
+export type PitchClipSource = 'charted' | 'detected' | 'marked';
+
+// A point in the camera frame, normalized to 0..1 of width / height.
+export interface NormalizedPoint {
+    x: number;
+    y: number;
+}
+
+// Plate calibration, captured once per mount. Corners are tapped in order:
+// front-left, front-right, right shoulder, back tip, left shoulder (catcher's view).
+export interface PlateCalibration {
+    plate_corners: NormalizedPoint[];
+    release_point: NormalizedPoint;
+    zone_top_in: number;
+    zone_bottom_in: number;
+    frame_width: number;
+    frame_height: number;
+    calibrated_at: string;
+}
+
+export interface VideoSession {
+    id: string;
+    team_id: string;
+    mode: VideoSessionMode;
+    pitcher_id?: string | null;
+    bullpen_session_id?: string | null;
+    game_id?: string | null;
+    device?: string | null;
+    fps: number;
+    calibration?: PlateCalibration | null;
+    status: VideoSessionStatus;
+    // Recording span in server epoch ms (phone clock corrected by the start handshake).
+    recording_started_at_ms?: number | null;
+    recording_ended_at_ms?: number | null;
+    created_by?: string | null;
+    started_at: string;
+    ended_at?: string | null;
+}
+
+export interface PitchClip {
+    id: string;
+    session_id: string;
+    pitch_id?: string | null;
+    bullpen_pitch_id?: string | null;
+    pitcher_id?: string | null;
+    source: PitchClipSource;
+    status: PitchClipStatus;
+    storage_key?: string | null;
+    // Server epoch ms of the clip window.
+    start_ms: number;
+    end_ms: number;
+    size_bytes?: number | null;
+    duration_ms?: number | null;
+    created_at: string;
+    uploaded_at?: string | null;
+}
+
+export interface ClipCut {
+    start_ms: number;
+    end_ms: number;
+    source: PitchClipSource;
+}
+
+export interface CreateVideoSessionRequest {
+    team_id: string;
+    mode: VideoSessionMode;
+    pitcher_id?: string;
+    bullpen_session_id?: string;
+    game_id?: string;
+    device?: string;
+    fps: number;
+}
+
+export interface CreateVideoSessionResponse {
+    session: VideoSession;
+    // Server clock at response time, for the phone's clock-offset handshake.
+    server_time_ms: number;
+}
+
+export interface StopVideoSessionRequest {
+    recording_started_at_ms: number;
+    recording_ended_at_ms: number;
+    // Frame rate of the format the camera actually recorded at.
+    fps?: number;
+}
+
+// 'bullpen' mode sends the reviewed cuts; 'merged' mode sends none and the
+// server derives windows from the charted pitches.
+export interface CreateClipCutsRequest {
+    cuts?: ClipCut[];
+}
+
+export interface ClipUploadTarget {
+    clip: PitchClip;
+    upload_url: string;
+    upload_expires_at: string;
+    content_type: string;
+}
+
+export interface CompleteClipUploadRequest {
+    size_bytes: number;
+    duration_ms?: number;
+}
+
+export interface ClipPlaybackResponse {
+    url: string;
+    expires_at: string;
+}
+
+export type VideoConsentRelationship = 'parent' | 'guardian' | 'self_adult';
+
+export interface VideoConsent {
+    id: string;
+    player_id: string;
+    team_id: string;
+    relationship: VideoConsentRelationship;
+    guardian_name: string;
+    recorded_by: string;
+    consented_at: string;
+    revoked_at?: string | null;
+}
+
+export interface CreateVideoConsentRequest {
+    player_id: string;
+    relationship: VideoConsentRelationship;
+    guardian_name: string;
+    // The recording user attests a parent/guardian (or the adult player) agreed.
+    attested: boolean;
+}
+
+export interface VideoSettings {
+    team_id: string;
+    // Raw clips older than this are deleted; null keeps them. Clip rows are kept.
+    retention_days: number | null;
+}
+
+export type VideoErrorCode = 'CONSENT_REQUIRED' | 'SESSION_NOT_STOPPED' | 'UPLOAD_MISSING';

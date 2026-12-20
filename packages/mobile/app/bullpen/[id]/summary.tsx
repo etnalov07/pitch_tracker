@@ -3,6 +3,7 @@ import { View, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { Text, Button, useTheme, IconButton, Card, Divider, ActivityIndicator, Chip } from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAppDispatch, useAppSelector, fetchSessionSummary } from '../../../src/state';
+import { BullpenClipList } from '../../../src/components/video';
 import { BullpenIntensity } from '@pitch-tracker/shared';
 
 const INTENSITY_COLORS: Record<BullpenIntensity, { bg: string; text: string }> = {
@@ -152,6 +153,9 @@ export default function BullpenSummaryScreen() {
                         </Card.Content>
                     </Card>
                 )}
+
+                {/* Video Mode clips (renders nothing when the session wasn't recorded) */}
+                {id && <BullpenClipList bullpenSessionId={id} />}
 
                 {/* Notes */}
                 {summary.notes && (

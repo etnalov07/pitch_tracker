@@ -33,6 +33,18 @@ interface Config {
         fromEmail: string;
         fromEmailName: string;
     };
+    video: {
+        // 'r2' in production (Cloudflare R2, S3-compatible). 'local' stores
+        // clips on this machine for development only — refused in production.
+        storageDriver: 'r2' | 'local';
+        r2AccountId: string;
+        r2AccessKeyId: string;
+        r2SecretAccessKey: string;
+        r2Bucket: string;
+        localDir: string;
+        uploadUrlTtlSeconds: number;
+        playbackUrlTtlSeconds: number;
+    };
     superAdmin: {
         // Allowlisted emails (case-insensitive) that grant super-admin access.
         // Read once at boot from SUPER_ADMIN_EMAILS (comma-separated). Empty in
@@ -79,6 +91,16 @@ export const config: Config = {
         resendApiKey: process.env.RESEND_API_KEY || '',
         fromEmail: getEnvVariable('FROM_EMAIL', 'noreply@pitch-tracker.bvolante.com'),
         fromEmailName: getEnvVariable('FROM_EMAIL_NAME', 'Pitch Chart'),
+    },
+    video: {
+        storageDriver: (process.env.VIDEO_STORAGE_DRIVER || 'local') === 'r2' ? 'r2' : 'local',
+        r2AccountId: process.env.R2_ACCOUNT_ID || '',
+        r2AccessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+        r2SecretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+        r2Bucket: process.env.R2_BUCKET || '',
+        localDir: process.env.VIDEO_LOCAL_DIR || '',
+        uploadUrlTtlSeconds: parseInt(process.env.VIDEO_UPLOAD_URL_TTL_SECONDS || '3600', 10),
+        playbackUrlTtlSeconds: parseInt(process.env.VIDEO_PLAYBACK_URL_TTL_SECONDS || '900', 10),
     },
     superAdmin: {
         emails: (process.env.SUPER_ADMIN_EMAILS || '')

@@ -47,3 +47,6 @@ deploy/
 # Misc
 *.log
 .cache
+
+# Video Mode dev-only clip storage (VIDEO_STORAGE_DRIVER=local)
+packages/api/video-store/

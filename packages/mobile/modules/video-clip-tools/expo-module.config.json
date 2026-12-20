@@ -1,0 +1,9 @@
+{
+    "platforms": ["apple", "android"],
+    "apple": {
+        "modules": ["VideoClipToolsModule"]
+    },
+    "android": {
+        "modules": ["expo.modules.videocliptools.VideoClipToolsModule"]
+    }
+}

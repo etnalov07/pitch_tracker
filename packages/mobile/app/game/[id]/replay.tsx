@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, SafeAreaView } from 'react-native';
-import { Text, IconButton, ActivityIndicator, useTheme } from 'react-native-paper';
+import { Text, IconButton, ActivityIndicator, Button, useTheme } from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
     AtBat,
@@ -17,6 +17,8 @@ import StrikeZone, { PITCH_TYPE_LABELS } from '../../../src/components/live/Stri
 import BatterStrip from '../../../src/components/replay/BatterStrip';
 import PitchScrubber from '../../../src/components/replay/PitchScrubber';
 import { useDeviceType } from '../../../src/hooks/useDeviceType';
+import { ClipPlayerModal } from '../../../src/components/video';
+import { videoApi } from '../../../src/state/video/api/videoApi';
 
 const RESULT_LABELS: Record<string, string> = {
     ball: 'Ball',
@@ -43,6 +45,17 @@ export default function ReplayScreen() {
 
     const [selectedAtBatIdx, setSelectedAtBatIdx] = useState(0);
     const [pitchIdx, setPitchIdx] = useState(0);
+    // Video Mode: pitch_id → clip_id, and the clip currently playing.
+    const [clipsByPitchId, setClipsByPitchId] = useState<Map<string, string>>(new Map());
+    const [playingClipId, setPlayingClipId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!id) return;
+        videoApi
+            .listClips({ gameId: id })
+            .then((clips) => setClipsByPitchId(new Map(clips.filter((c) => c.pitch_id).map((c) => [c.pitch_id as string, c.id]))))
+            .catch(() => undefined);
+    }, [id]);
 
     useEffect(() => {
         if (!id) return;
@@ -178,6 +191,7 @@ export default function ReplayScreen() {
         );
     }
 
+    const currentClipId = currentPitch?.id ? clipsByPitchId.get(currentPitch.id) : undefined;
     const result = currentPitch?.pitch_result;
     const pitchType = currentPitch?.pitch_type;
     const velocity = currentPitch?.velocity;
@@ -249,6 +263,18 @@ export default function ReplayScreen() {
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
                 Count before pitch: {ballsBefore}-{strikesBefore} · Outs: {outs}
             </Text>
+            {currentClipId && (
+                <Button
+                    mode="contained-tonal"
+                    icon="play-circle"
+                    onPress={() => setPlayingClipId(currentClipId)}
+                    style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                    contentStyle={{ minHeight: 44 }}
+                >
+                    Play clip
+                </Button>
+            )}
+            <ClipPlayerModal clipId={playingClipId} onDismiss={() => setPlayingClipId(null)} />
         </View>
     );
 

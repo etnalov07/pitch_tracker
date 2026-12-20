@@ -7,8 +7,10 @@ import {
     type PitchLocationData,
     type SprayChartData,
 } from '@pitch-tracker/shared';
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useState, useCallback, useContext, useEffect, useRef } from 'react';
 import { analyticsService } from '../../../services/analyticsService';
+import { videoService } from '../../../services/videoService';
+import ClipPlayerModal from '../../common/ClipPlayerModal';
 import BatterHeatMapView from './BatterHeatMapView';
 import BatterSprayChartView from './BatterSprayChartView';
 import BatterTendenciesView from './BatterTendenciesView';
@@ -24,6 +26,7 @@ import {
     BatterNameText,
     BatterOrderBadge,
     BatterRowContainer,
+    ClipCardButton,
     ChartCard,
     ChartCardHeader,
     ChartCardSubtitle,
@@ -177,11 +180,16 @@ function getLocationLabel(zone?: PitchCallZone): string | null {
     return col === 0 ? 'In' : 'Out';
 }
 
-function PitchCardItem({ pitch }: { pitch: BatterAtBatPitch }) {
+// Video Mode: pitch_id → clip_id for this game, plus the opener for the player.
+const ClipContext = createContext<{ clips: Map<string, string>; play: (clipId: string, title: string) => void } | null>(null);
+
+function PitchCardItem({ pitch, title }: { pitch: BatterAtBatPitch; title?: string }) {
     const colors = RESULT_COLOR[pitch.pitch_result];
     const abbrev = PITCH_ABBREV[pitch.pitch_type] ?? pitch.pitch_type.slice(0, 2).toUpperCase();
     const locationLabel = getLocationLabel(pitch.target_zone);
-    return (
+    const clipCtx = useContext(ClipContext);
+    const clipId = pitch.pitch_id ? clipCtx?.clips.get(pitch.pitch_id) : undefined;
+    const card = (
         <PitchCard bg={colors.bg} isEnding={pitch.is_ab_ending} title={pitch.pitch_type}>
             <PitchTextLine color={colors.text} size={9}>
                 {pitch.balls_before}-{pitch.strikes_before}
@@ -203,6 +211,16 @@ function PitchCardItem({ pitch }: { pitch: BatterAtBatPitch }) {
                 </PitchTextLine>
             )}
         </PitchCard>
+    );
+    if (!clipId || !clipCtx) return card;
+    return (
+        <ClipCardButton
+            type="button"
+            onClick={() => clipCtx.play(clipId, title ?? `Pitch ${pitch.pitch_number}`)}
+            aria-label={`Play clip of pitch ${pitch.pitch_number}`}
+        >
+            {card}
+        </ClipCardButton>
     );
 }
 
@@ -329,7 +347,11 @@ function BatterRow({
                             </AtBatHeaderRow>
                             <PitchSequence>
                                 {ab.pitches.map((pitch) => (
-                                    <PitchCardItem key={`${ab.at_bat_id}-${pitch.pitch_number}`} pitch={pitch} />
+                                    <PitchCardItem
+                                        key={`${ab.at_bat_id}-${pitch.pitch_number}`}
+                                        pitch={pitch}
+                                        title={`${batter.batter_name} · inning ${ab.inning_number} · pitch ${pitch.pitch_number}`}
+                                    />
                                 ))}
                             </PitchSequence>
                         </AtBatBlock>
@@ -358,6 +380,21 @@ interface Props {
 }
 
 const BatterBreakdownPanel: React.FC<Props> = ({ sections, loading, gameId, opponentTeamId, opponentName, scrollToBatterId }) => {
+    const [clips, setClips] = useState<Map<string, string>>(new Map());
+    const [playing, setPlaying] = useState<{ clipId: string; title: string } | null>(null);
+
+    useEffect(() => {
+        if (!gameId) return;
+        let cancelled = false;
+        videoService
+            .clipsByPitchId(gameId)
+            .then((m) => !cancelled && setClips(m))
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [gameId]);
+
     if (loading) {
         return <EmptyText>Loading batter breakdown…</EmptyText>;
     }
@@ -370,45 +407,48 @@ const BatterBreakdownPanel: React.FC<Props> = ({ sections, loading, gameId, oppo
     const showSectionHeaders = sections.length > 1;
 
     return (
-        <Wrapper>
-            <Legend>
-                {LEGEND_ITEMS.map(([result, label]) => {
-                    const c = RESULT_COLOR[result];
-                    return (
-                        <LegendItem key={result}>
-                            <LegendDot bg={c.bg} border={c.text} />
-                            {label}
-                        </LegendItem>
-                    );
-                })}
-                <LegendItem>
-                    <LegendDot bg="#fef9c3" border="#eab308" isEnding />
-                    AB-Ending Pitch
-                </LegendItem>
-            </Legend>
-            <HintText>Count · Type · Result · Vel · Target</HintText>
-            {sections.map((section) =>
-                section.batters.length === 0 ? null : (
-                    <div key={section.title}>
-                        {showSectionHeaders && <SectionHeader>{section.title}</SectionHeader>}
-                        <BatterList>
-                            {[...section.batters]
-                                .sort((a, b) => a.batting_order - b.batting_order)
-                                .map((batter) => (
-                                    <BatterRow
-                                        key={batter.batter_id}
-                                        batter={batter}
-                                        gameId={gameId}
-                                        opponentTeamId={opponentTeamId}
-                                        opponentName={opponentName}
-                                        scrollToBatterId={scrollToBatterId}
-                                    />
-                                ))}
-                        </BatterList>
-                    </div>
-                )
-            )}
-        </Wrapper>
+        <ClipContext.Provider value={{ clips, play: (clipId, title) => setPlaying({ clipId, title }) }}>
+            <Wrapper>
+                <Legend>
+                    {LEGEND_ITEMS.map(([result, label]) => {
+                        const c = RESULT_COLOR[result];
+                        return (
+                            <LegendItem key={result}>
+                                <LegendDot bg={c.bg} border={c.text} />
+                                {label}
+                            </LegendItem>
+                        );
+                    })}
+                    <LegendItem>
+                        <LegendDot bg="#fef9c3" border="#eab308" isEnding />
+                        AB-Ending Pitch
+                    </LegendItem>
+                </Legend>
+                <HintText>Count · Type · Result · Vel · Target</HintText>
+                {sections.map((section) =>
+                    section.batters.length === 0 ? null : (
+                        <div key={section.title}>
+                            {showSectionHeaders && <SectionHeader>{section.title}</SectionHeader>}
+                            <BatterList>
+                                {[...section.batters]
+                                    .sort((a, b) => a.batting_order - b.batting_order)
+                                    .map((batter) => (
+                                        <BatterRow
+                                            key={batter.batter_id}
+                                            batter={batter}
+                                            gameId={gameId}
+                                            opponentTeamId={opponentTeamId}
+                                            opponentName={opponentName}
+                                            scrollToBatterId={scrollToBatterId}
+                                        />
+                                    ))}
+                            </BatterList>
+                        </div>
+                    )
+                )}
+            </Wrapper>
+            <ClipPlayerModal clipId={playing?.clipId ?? null} title={playing?.title} onClose={() => setPlaying(null)} />
+        </ClipContext.Provider>
     );
 };
 

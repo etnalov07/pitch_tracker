@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, SafeAreaView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, IconButton, Text } from 'react-native-paper';
 import { performanceSummaryApi } from '../../state/performanceSummary/api/performanceSummaryApi';
+import { videoApi } from '../../state/video/api/videoApi';
+import { ClipPlayerModal } from '../video';
 import BatterRow from './BatterRow';
 import { RESULT_COLOR } from './PitchChip';
 
@@ -24,6 +26,8 @@ const LEGEND_ITEMS: { key: keyof typeof RESULT_COLOR; label: string }[] = [
 
 const BatterBreakdownSheet: React.FC<Props> = ({ visible, gameId, currentBatterId, currentBatterName, onClose }) => {
     const [breakdown, setBreakdown] = useState<BatterBreakdown[] | null>(null);
+    const [clipsByPitchId, setClipsByPitchId] = useState<Map<string, string>>(new Map());
+    const [playing, setPlaying] = useState<{ clipId: string; title: string } | null>(null);
     const listRef = useRef<FlatList<BatterBreakdown>>(null);
 
     useEffect(() => {
@@ -40,6 +44,14 @@ const BatterBreakdownSheet: React.FC<Props> = ({ visible, gameId, currentBatterI
             .catch(() => {
                 if (!cancelled) setBreakdown([]);
             });
+        // Video Mode clips for this game (empty when nothing was recorded).
+        videoApi
+            .listClips({ gameId })
+            .then((clips) => {
+                if (cancelled) return;
+                setClipsByPitchId(new Map(clips.filter((c) => c.pitch_id).map((c) => [c.pitch_id as string, c.id])));
+            })
+            .catch(() => undefined);
         return () => {
             cancelled = true;
         };
@@ -105,7 +117,15 @@ const BatterBreakdownSheet: React.FC<Props> = ({ visible, gameId, currentBatterI
                         ref={listRef}
                         data={sorted}
                         keyExtractor={(b) => b.batter_id}
-                        renderItem={({ item }) => <BatterRow batter={item} gameId={gameId} />}
+                        renderItem={({ item }) => (
+                            <BatterRow
+                                batter={item}
+                                gameId={gameId}
+                                clipsByPitchId={clipsByPitchId}
+                                onPlayClip={(clipId, title) => setPlaying({ clipId, title })}
+                            />
+                        )}
+                        extraData={clipsByPitchId}
                         contentContainerStyle={styles.listContent}
                         onScrollToIndexFailed={(info) => {
                             setTimeout(() => {
@@ -115,6 +135,7 @@ const BatterBreakdownSheet: React.FC<Props> = ({ visible, gameId, currentBatterI
                     />
                 )}
             </SafeAreaView>
+            <ClipPlayerModal clipId={playing?.clipId ?? null} title={playing?.title} onDismiss={() => setPlaying(null)} />
         </Modal>
     );
 };

@@ -1181,6 +1181,7 @@ Do not mention "my team" — describe both teams as the scouted subjects. Write 
                 i.inning_number,
                 i.half AS inning_half,
                 pl.fielded_by_position,
+                p.id AS pitch_id,
                 p.pitch_number,
                 p.pitch_type,
                 p.pitch_result,
@@ -1242,6 +1243,7 @@ Do not mention "my team" — describe both teams as the scouted subjects. Write 
             if (row.pitch_number == null) continue;
 
             const pitch: BatterAtBatPitch = {
+                pitch_id: row.pitch_id ?? undefined,
                 pitch_number: row.pitch_number,
                 pitch_type: row.pitch_type,
                 pitch_result: row.pitch_result,
@@ -1279,6 +1281,7 @@ Do not mention "my team" — describe both teams as the scouted subjects. Write 
                 i.inning_number,
                 i.half AS inning_half,
                 pl.fielded_by_position,
+                pt.id AS pitch_id,
                 pt.pitch_number,
                 pt.pitch_type,
                 pt.pitch_result,
@@ -1337,6 +1340,7 @@ Do not mention "my team" — describe both teams as the scouted subjects. Write 
             const atBat = atBatMap.get(row.at_bat_id)!;
 
             const pitch: BatterAtBatPitch = {
+                pitch_id: row.pitch_id ?? undefined,
                 pitch_number: row.pitch_number,
                 pitch_type: row.pitch_type,
                 pitch_result: row.pitch_result,

@@ -2,6 +2,7 @@ import app from './app';
 import { config } from './config/env';
 import pool from './config/database';
 import { init as initWsServer } from './websocket/wsServer';
+import videoService from './services/video.service';
 
 console.log('🔄 Server script starting...');
 console.log('🔄 Imports completed');
@@ -51,6 +52,17 @@ server.on('error', (error: NodeJS.ErrnoException) => {
     }
     process.exit(1);
 });
+
+// Video retention sweep: delete raw clip files past each team's retention
+// window (rows and measurements are kept). Hourly; unref'd so it never holds
+// the process open.
+const VIDEO_PURGE_INTERVAL_MS = 60 * 60 * 1000;
+setInterval(() => {
+    videoService
+        .purgeExpiredClips()
+        .then((n) => n > 0 && console.log(`🧹 Purged ${n} expired video clip(s)`))
+        .catch((err) => console.error('❌ Video retention sweep failed:', err));
+}, VIDEO_PURGE_INTERVAL_MS).unref();
 
 // Graceful shutdown
 process.on('SIGTERM', () => {

@@ -68,9 +68,12 @@ interface Props {
     batter: BatterBreakdown;
     gameId?: string;
     initiallyExpanded?: boolean;
+    // Video Mode: pitch_id → clip_id for pitches that have a clip.
+    clipsByPitchId?: Map<string, string>;
+    onPlayClip?: (clipId: string, title: string) => void;
 }
 
-const BatterRow: React.FC<Props> = ({ batter, gameId, initiallyExpanded = true }) => {
+const BatterRow: React.FC<Props> = ({ batter, gameId, initiallyExpanded = true, clipsByPitchId, onPlayClip }) => {
     const [expanded, setExpanded] = useState(initiallyExpanded);
     const [showCharts, setShowCharts] = useState(false);
     const [sprayData, setSprayData] = useState<SprayChartData[] | null>(null);
@@ -136,9 +139,25 @@ const BatterRow: React.FC<Props> = ({ batter, gameId, initiallyExpanded = true }
                             <Text style={styles.atBatCount}>{ab.pitches.length} pitches</Text>
                         </View>
                         <View style={styles.pitchSequence}>
-                            {ab.pitches.map((pitch) => (
-                                <PitchChip key={`${ab.at_bat_id}-${pitch.pitch_number}`} pitch={pitch} />
-                            ))}
+                            {ab.pitches.map((pitch) => {
+                                const clipId = pitch.pitch_id ? clipsByPitchId?.get(pitch.pitch_id) : undefined;
+                                return (
+                                    <PitchChip
+                                        key={`${ab.at_bat_id}-${pitch.pitch_number}`}
+                                        pitch={pitch}
+                                        hasClip={!!clipId}
+                                        onPlayClip={
+                                            clipId && onPlayClip
+                                                ? () =>
+                                                      onPlayClip(
+                                                          clipId,
+                                                          `${batter.batter_name} · ${formatInning(ab.inning_number, ab.inning_half)} · pitch ${pitch.pitch_number}`
+                                                      )
+                                                : undefined
+                                        }
+                                    />
+                                );
+                            })}
                         </View>
                     </View>
                 ))}

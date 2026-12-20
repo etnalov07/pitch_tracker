@@ -2,7 +2,7 @@
     "expo": {
         "name": "PitchChart",
         "slug": "pitch-tracker",
-        "version": "1.106.0",
+        "version": "1.107.0",
         "orientation": "default",
         "icon": "./assets/images/icon.png",
         "scheme": "pitchtracker",
@@ -29,7 +29,7 @@
                 "backgroundColor": "#0B1F3A"
             },
             "edgeToEdgeEnabled": true,
-            "permissions": ["INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "BLUETOOTH_CONNECT"]
+            "permissions": ["INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "BLUETOOTH_CONNECT", "CAMERA"]
         },
         "web": {
             "bundler": "metro",
@@ -43,6 +43,15 @@
                 "react-native-audio-api",
                 {
                     "iosMicrophonePermission": "PitchChart uses the microphone for walkie-talkie communication with the catcher's earpiece."
+                }
+            ],
+            [
+                "react-native-vision-camera",
+                {
+                    "cameraPermissionText": "PitchChart Video Mode records pitches from behind the plate so you can replay each one.",
+                    "enableMicrophonePermission": false,
+                    "enableFrameProcessors": false,
+                    "enableLocation": false
                 }
             ],
             [

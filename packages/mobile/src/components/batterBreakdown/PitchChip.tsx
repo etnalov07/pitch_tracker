@@ -1,6 +1,6 @@
 import { BatterAtBatPitch, PitchCallZone, PitchResult, PitchType } from '@pitch-tracker/shared';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 const PITCH_ABBREV: Record<PitchType, string> = {
@@ -59,14 +59,17 @@ function getLocationLabel(zone?: PitchCallZone): string | null {
 
 interface Props {
     pitch: BatterAtBatPitch;
+    // Video Mode: when the pitch has a clip, the chip becomes a play button.
+    hasClip?: boolean;
+    onPlayClip?: () => void;
 }
 
-const PitchChip: React.FC<Props> = ({ pitch }) => {
+const PitchChip: React.FC<Props> = ({ pitch, hasClip, onPlayClip }) => {
     const colors = RESULT_COLOR[pitch.pitch_result];
     const abbrev = PITCH_ABBREV[pitch.pitch_type] ?? pitch.pitch_type.slice(0, 2).toUpperCase();
     const locationLabel = getLocationLabel(pitch.target_zone);
 
-    return (
+    const chip = (
         <View style={[styles.chip, { backgroundColor: colors.bg }, pitch.is_ab_ending && styles.endingChip]}>
             <Text style={[styles.line, { color: colors.text, fontSize: 9 }]}>
                 {pitch.balls_before}-{pitch.strikes_before}
@@ -77,7 +80,15 @@ const PitchChip: React.FC<Props> = ({ pitch }) => {
                 <Text style={[styles.line, { color: colors.text, fontSize: 9 }]}>{Math.round(pitch.velocity)}</Text>
             )}
             {locationLabel != null && <Text style={[styles.line, { color: colors.text, fontSize: 9 }]}>{locationLabel}</Text>}
+            {hasClip && <Text style={[styles.line, { color: colors.text, fontSize: 10, fontWeight: '700' }]}>▶</Text>}
         </View>
+    );
+
+    if (!hasClip || !onPlayClip) return chip;
+    return (
+        <Pressable onPress={onPlayClip} accessibilityRole="button" accessibilityLabel={`Play clip of pitch ${pitch.pitch_number}`}>
+            {chip}
+        </Pressable>
     );
 };
 

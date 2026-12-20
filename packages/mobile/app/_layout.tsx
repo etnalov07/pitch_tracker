@@ -8,7 +8,15 @@ import { useColorScheme, InteractionManager, Alert, Platform } from 'react-nativ
 import { Provider as ReduxProvider } from 'react-redux';
 import { PaperProvider, Portal } from 'react-native-paper';
 
-import { store, useAppDispatch, useAppSelector, initializeAuth, initializeSettings } from '../src/state';
+import {
+    store,
+    useAppDispatch,
+    useAppSelector,
+    initializeAuth,
+    initializeSettings,
+    loadUploadQueue,
+    processUploadQueue,
+} from '../src/state';
 import { startOfflineService, stopOfflineService } from '../src/services/offlineService';
 import { KeyboardDismissBar } from '../src/components/common';
 import { useDeviceType } from '../src/hooks/useDeviceType';
@@ -72,6 +80,10 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
                     // Offline buffering: detect connectivity + drain the pitch queue on
                     // reconnect/foreground. Safe on iOS 26.2 (AsyncStorage + fetch + AppState).
                     startOfflineService();
+                    // Video Mode: resume any clip uploads left from a previous run
+                    // (no-op when the queue is empty; uploads only go out on Wi-Fi).
+                    const queue = await dispatch(loadUploadQueue()).unwrap();
+                    if (queue.length > 0) dispatch(processUploadQueue());
                 } catch (err) {
                     console.warn('Failed to initialize auth:', err);
                 }
@@ -172,6 +184,14 @@ function RootLayoutContent() {
                                 <Stack.Screen name="pitcher/[id]/report" options={{ headerShown: false }} />
                                 <Stack.Screen name="invite/[token]" options={{ title: 'Team Invite' }} />
                                 <Stack.Screen name="games/history" options={{ title: 'Game History' }} />
+                                <Stack.Screen name="video/new" options={{ title: 'Video Mode' }} />
+                                <Stack.Screen name="video/[id]/calibrate" options={{ headerShown: false }} />
+                                <Stack.Screen name="video/[id]/record" options={{ headerShown: false, gestureEnabled: false }} />
+                                <Stack.Screen
+                                    name="video/[id]/process"
+                                    options={{ title: 'Save clips', headerBackVisible: false }}
+                                />
+                                <Stack.Screen name="team/[id]/video-privacy" options={{ title: 'Video privacy' }} />
                                 <Stack.Screen name="join-team" options={{ title: 'Find a Team' }} />
                                 <Stack.Screen name="+not-found" />
                             </Stack>

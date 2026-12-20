@@ -231,7 +231,20 @@ export default function BullpenLiveScreen() {
                     }}
                 />
                 <Text variant="titleLarge">Bullpen</Text>
-                <IconButton icon="flag-checkered" onPress={() => setShowEndModal(true)} />
+                <View style={styles.headerActions}>
+                    {currentSession && (
+                        <IconButton
+                            icon="video"
+                            accessibilityLabel="Record this bullpen (Video Mode)"
+                            onPress={() =>
+                                router.push(
+                                    `/video/new?mode=bullpen&teamId=${currentSession.team_id}&bullpenSessionId=${currentSession.id}` as any
+                                )
+                            }
+                        />
+                    )}
+                    <IconButton icon="flag-checkered" onPress={() => setShowEndModal(true)} />
+                </View>
             </View>
 
             <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
@@ -391,6 +404,10 @@ export default function BullpenLiveScreen() {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
+    headerActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
     header: {
         flexDirection: 'row',
         alignItems: 'center',

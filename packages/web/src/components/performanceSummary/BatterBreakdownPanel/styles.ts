@@ -313,3 +313,31 @@ export const MiniZoneWasteDot = styled.div<{ dotColor: string }>(({ dotColor }) 
     backgroundColor: dotColor,
     opacity: 0.7,
 }));
+
+// Video Mode: a pitch card with a clip is a button that opens the replay.
+export const ClipCardButton = styled.button`
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    position: relative;
+    font: inherit;
+
+    &::after {
+        content: '▶';
+        position: absolute;
+        top: -4px;
+        right: -2px;
+        font-size: 9px;
+        line-height: 14px;
+        width: 14px;
+        border-radius: 50%;
+        background: ${theme.colors.primary[900]};
+        color: #fff;
+    }
+
+    &:focus-visible {
+        outline: 2px solid ${theme.accents.blue};
+        outline-offset: 2px;
+    }
+`;

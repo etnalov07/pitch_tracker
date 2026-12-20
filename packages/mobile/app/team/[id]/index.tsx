@@ -209,6 +209,21 @@ export default function TeamDetailScreen() {
                 Opponent Teams
             </Button>
 
+            {!readOnly && (
+                <Button
+                    mode="outlined"
+                    icon="video-account"
+                    onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        router.push(`/team/${id}/video-privacy` as any);
+                    }}
+                    style={styles.bullpenButton}
+                    contentStyle={styles.bullpenButtonContent}
+                >
+                    Video privacy
+                </Button>
+            )}
+
             {readOnly && (
                 <Card style={[styles.bullpenButton, { backgroundColor: theme.colors.surfaceVariant, padding: 12 }]}>
                     <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>

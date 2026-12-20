@@ -301,6 +301,18 @@ export default function GameDetailScreen() {
                     </Button>
                 )}
 
+                {(game.status === 'in_progress' || game.status === 'scheduled') && (
+                    <Button
+                        mode="outlined"
+                        icon="video"
+                        onPress={() => router.push(`/video/new?mode=merged&teamId=${game.home_team_id}&gameId=${id}` as any)}
+                        style={styles.actionButton}
+                        contentStyle={styles.actionButtonContent}
+                    >
+                        Record Video (this phone)
+                    </Button>
+                )}
+
                 {game.status === 'completed' && (
                     <>
                         <Button

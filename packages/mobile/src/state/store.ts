@@ -10,6 +10,7 @@ import bullpenReducer from './bullpen/bullpenSlice';
 import pitchCallingReducer from './pitchCalling/pitchCallingSlice';
 import performanceSummaryReducer from './performanceSummary/performanceSummarySlice';
 import settingsReducer from './settings/settingsSlice';
+import videoReducer from './video/videoSlice';
 
 export const store = configureStore({
     reducer: {
@@ -23,6 +24,7 @@ export const store = configureStore({
         performanceSummary: performanceSummaryReducer,
         pitchCalling: pitchCallingReducer,
         settings: settingsReducer,
+        video: videoReducer,
     },
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({

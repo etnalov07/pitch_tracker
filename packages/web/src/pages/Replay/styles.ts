@@ -149,3 +149,17 @@ export const Empty = styled.div`
     text-align: center;
     color: ${theme.colors.gray[600]};
 `;
+
+// Video Mode: replay the current pitch's clip.
+export const ClipButton = styled.button`
+    margin-top: ${theme.spacing.sm};
+    min-height: 44px;
+    padding: 0 ${theme.spacing.md};
+    border-radius: ${theme.borderRadius.md};
+    border: none;
+    background: ${theme.colors.primary[900]};
+    color: #fff;
+    font-size: ${theme.fontSize.sm};
+    font-weight: ${theme.fontWeight.semibold};
+    cursor: pointer;
+`;
