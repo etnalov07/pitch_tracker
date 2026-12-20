@@ -125,6 +125,20 @@ jobs:
                       export NVM_DIR="$HOME/.nvm"
                       [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
+                      # cPanel "Setup Node.js App" keeps node/npm in a per-app
+                      # virtualenv that a plain SSH shell doesn't have on PATH.
+                      # Without this, `npm ci` below fails with "command not
+                      # found" and new dependencies never reach the server.
+                      APP_DIR_NAME="${{ secrets.API_DIRECTORY || 'bt_api' }}"
+                      NODEVENV_ACTIVATE=$(ls -d "$HOME/nodevenv/$APP_DIR_NAME"/*/bin/activate 2>/dev/null | sort -V | tail -1)
+                      if [ -n "$NODEVENV_ACTIVATE" ]; then
+                        echo "Activating cPanel Node env: $NODEVENV_ACTIVATE"
+                        source "$NODEVENV_ACTIVATE"
+                      fi
+
+                      # Fail the deploy if node/npm still can't be found.
+                      command -v npm >/dev/null || { echo "ERROR: npm not found on server"; exit 1; }
+
                       # Check Node.js and npm availability
                       echo "Node.js version: $(node --version 2>&1 || echo 'not found')"
                       echo "npm version: $(npm --version 2>&1 || echo 'not found')"
@@ -147,9 +161,14 @@ jobs:
                         exit 1
                       fi
 
-                      # Clean install from lock file — more reliable than npm install
+                      # Install production dependencies from the uploaded lock file
                       echo "Installing production dependencies..."
-                      npm ci --omit=dev
+                      # `npm install` rather than `npm ci`: on cPanel node_modules is a
+                      # symlink into the nodevenv, and `npm ci` deletes node_modules first.
+                      npm install --omit=dev || { echo "ERROR: npm install failed"; exit 1; }
+
+                      # Restart the app (LiteSpeed/Passenger watch tmp/restart.txt) so it loads the new code + modules.
+                      mkdir -p tmp && touch tmp/restart.txt
 
                       # Run database migrations if you have them
                       # npm run migrate

@@ -3,7 +3,7 @@
 - **Date:** 2026-12-20
 - **Type:** feat
 - **Commit:** `02cd068`
-- **Versions:** api 1.29.0 → 1.30.0 · web 1.42.0 → 1.43.0 · mobile 2.58.0 → 2.59.0 (app.json 1.106.0 → 1.107.0) · shared not bumped (pinned at 1.0.0)
+- **Versions:** api 1.29.0 → 1.30.0 (→ 1.31.0 in the deploy follow-up) · web 1.42.0 → 1.43.0 · mobile 2.58.0 → 2.59.0 (app.json 1.106.0 → 1.107.0) · shared not bumped (pinned at 1.0.0)
 - **Upstream plan:** "PitchChart Video Mode — implementation plan" (Claude Doc), Phase 1
 
 ## Context
@@ -146,6 +146,21 @@ Coaches wanted to watch each pitch again, not just see its dot on the zone. Phas
     2. Revoke, then confirm new recording is blocked.
     3. Delete video, then confirm the clips are gone from R2.
     4. Set retention to 30 days and confirm the hourly purge marks old clips `purged`.
+
+## Follow-up: prod crash on deploy (api 1.30.0 → 1.31.0)
+
+**What happened.** The first deploy of `a5160dd` crashed the production API at startup: `Cannot find module '@aws-sdk/client-s3'`. The deploy workflow's SSH step runs `npm ci --omit=dev` on the server, but a plain SSH shell on the cPanel host has no `node` or `npm` on PATH, so the install failed with "npm: command not found". The script didn't stop on errors, so the run still reported success. The October deploy logs show the same silent failure; earlier releases only survived because none of them added a package. To restore production, run **Run NPM Install** for the app in cPanel, then restart it.
+
+**What shipped:**
+
+- **api** `services/videoStorage/index.ts`: the R2 driver (and the AWS SDK) is now loaded on first use instead of at startup. A missing SDK now fails only video storage calls; the rest of the API boots.
+- **ci** `.github/workflows/deploy-api.yml` (SSH step):
+    - Activates the app's cPanel virtualenv (`~/nodevenv/<app>/<version>/bin/activate`) before installing.
+    - Fails the deploy if `npm` is still not found or the install fails.
+    - Uses `npm install --omit=dev` instead of `npm ci`, because `node_modules` is a symlink into the virtualenv and `npm ci` deletes `node_modules` first.
+    - Touches `tmp/restart.txt` after the install so the app restarts with the new packages.
+
+**Verify:** the next API deploy's "Setup application" step should log "Activating cPanel Node env" and the npm install output, then show the API up.
 
 ## Out of scope (deferred)
 

@@ -1,6 +1,6 @@
 import { config } from '../../config/env';
 import { LocalClipStorage } from './localDriver';
-import { R2ClipStorage } from './r2Driver';
+import type { R2ClipStorage as R2ClipStorageClass } from './r2Driver';
 
 export const CLIP_CONTENT_TYPE = 'video/mp4';
 
@@ -31,6 +31,10 @@ let instance: ClipStorage | null = null;
 export const getClipStorage = (): ClipStorage => {
     if (instance) return instance;
     if (config.video.storageDriver === 'r2') {
+        // Loaded on first use, not at startup: if the AWS SDK is ever missing on
+        // the server, only video storage calls fail; the rest of the API boots.
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { R2ClipStorage } = require('./r2Driver') as { R2ClipStorage: typeof R2ClipStorageClass };
         instance = new R2ClipStorage();
     } else {
         if (config.nodeEnv === 'production') {
